@@ -18,6 +18,7 @@ import type { FileAttributes, WindowsPort } from "./windowsPort";
 import { describeWindowsPortContract } from "./windowsPort.contract";
 
 const run = promisify(execFile);
+// The Everyone group by its SID, which unlike the name works in any Windows language.
 const EVERYONE = "*S-1-1-0";
 
 if (process.platform === "win32") {
@@ -33,9 +34,9 @@ if (process.platform === "win32") {
     const denied: string[] = [];
 
     const setAttributes = async (path: string, attributes: Partial<FileAttributes> = {}) => {
-      const flags = [attributes.hidden && "+h", attributes.system && "+s"].filter(
-        (flag): flag is string => Boolean(flag),
-      );
+      const flags: string[] = [];
+      if (attributes.hidden) flags.push("+h");
+      if (attributes.system) flags.push("+s");
       if (flags.length > 0) await run("attrib", [...flags, path]);
     };
 
@@ -74,8 +75,12 @@ if (process.platform === "win32") {
         },
       },
       async cleanup() {
-        for (const path of denied) await run("icacls", [path, "/remove:d", EVERYONE]);
-        await rm(root, { recursive: true, force: true });
+        // Undo every deny first, or the temporary folder cannot be removed.
+        try {
+          for (const path of denied) await run("icacls", [path, "/remove:d", EVERYONE]);
+        } finally {
+          await rm(root, { recursive: true, force: true });
+        }
       },
     };
   });
@@ -85,7 +90,10 @@ if (process.platform === "win32") {
   });
 }
 
-/** Builds the bridge once per test run; cargo makes this quick when nothing changed. */
+/**
+ * Builds the bridge once per test run; cargo makes this quick when nothing
+ * changed (CI builds it in an earlier step). Assumes cargo's default target folder.
+ */
 function buildBridge(): string {
   const shell = fileURLToPath(new URL("../../src-tauri/", import.meta.url));
   const manifest = join(shell, "Cargo.toml");

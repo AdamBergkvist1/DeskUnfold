@@ -37,6 +37,7 @@ pub enum ListFolderFailure {
 }
 
 /// `{ ok: true, entries }` or `{ ok: false, reason }`, as in the TypeScript port.
+/// Fields are private so only `list_folder` can build one, always in one of those two shapes.
 #[derive(Debug, Serialize, PartialEq)]
 pub struct ListFolderResult {
     ok: bool,
@@ -62,16 +63,18 @@ pub fn list_folder(path: &str) -> ListFolderResult {
 }
 
 fn read_entries(folder: &Path) -> Result<Vec<FolderEntry>, ListFolderFailure> {
-    if !fs::metadata(folder).map_err(failure)?.is_dir() {
+    if !fs::metadata(folder).map_err(to_failure)?.is_dir() {
         return Err(ListFolderFailure::NotAFolder);
     }
     let mut entries = Vec::new();
-    for entry in fs::read_dir(folder).map_err(failure)? {
-        let entry = entry.map_err(failure)?;
-        let attributes = Attributes::of(&entry).map_err(failure)?;
+    for entry in fs::read_dir(folder).map_err(to_failure)? {
+        // An error on a single entry means the listing itself went wrong, so the
+        // whole folder is unreadable (never "not found": the folder was there).
+        let entry = entry.map_err(|_| ListFolderFailure::Unreadable)?;
+        let attributes = Attributes::of(&entry).map_err(|_| ListFolderFailure::Unreadable)?;
         entries.push(FolderEntry {
             name: entry.file_name().to_string_lossy().into_owned(),
-            path: folder.join(entry.file_name()).to_string_lossy().into_owned(),
+            path: entry.path().to_string_lossy().into_owned(),
             kind: if attributes.folder { EntryKind::Folder } else { EntryKind::File },
             hidden: attributes.hidden,
             system: attributes.system,
@@ -80,7 +83,7 @@ fn read_entries(folder: &Path) -> Result<Vec<FolderEntry>, ListFolderFailure> {
     Ok(entries)
 }
 
-fn failure(error: io::Error) -> ListFolderFailure {
+fn to_failure(error: io::Error) -> ListFolderFailure {
     match error.kind() {
         io::ErrorKind::NotFound => ListFolderFailure::NotFound,
         _ => ListFolderFailure::Unreadable,

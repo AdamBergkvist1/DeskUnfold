@@ -42,6 +42,10 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # Built before the tests so a cold build doesn't run inside Vitest.
+      - name: Build port test bridge
+        run: cargo build --manifest-path src-tauri/Cargo.toml -p deskunfold-port --bin port-bridge
+
       # Also runs the shared port contract against the real Rust port,
       # which the test builds with cargo (realWindowsPort.contract.test.ts).
       - name: Core tests and real port contract
