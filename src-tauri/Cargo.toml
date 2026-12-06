@@ -1,0 +1,17 @@
+[package]
+name = "deskunfold"
+version = "0.1.0"
+description = "Desktop folders that unfold as a frosted-glass popup"
+license = "MIT"
+edition = "2021"
+
+# The shell lives in a library so later Windows-port code can be driven outside the app.
+[lib]
+name = "deskunfold_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
