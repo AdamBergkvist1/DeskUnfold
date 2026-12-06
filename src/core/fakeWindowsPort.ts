@@ -14,6 +14,8 @@ export interface FakeWindowsPort {
   addShortcut(path: string, target: string, attributes?: Attributes): void;
   /** Removes a file, or a folder with everything in it. */
   remove(path: string): void;
+  /** Makes a folder impossible to list, as an access-denied folder is. */
+  denyAccess(path: string): void;
 }
 
 interface FakeNode {
@@ -21,6 +23,8 @@ interface FakeNode {
   kind: "folder" | "file";
   hidden: boolean;
   system: boolean;
+  /** Set when the folder cannot be listed, e.g. access denied. */
+  denied?: boolean;
   /** Set when the file is a `.lnk` shortcut. */
   shortcutTarget?: string;
 }
@@ -64,6 +68,7 @@ export function createFakeWindowsPort(): FakeWindowsPort {
       const folder = nodes.get(keyOf(path));
       if (!folder) return { ok: false, reason: "not-found" };
       if (folder.kind !== "folder") return { ok: false, reason: "not-a-folder" };
+      if (folder.denied) return { ok: false, reason: "unreadable" };
 
       const entries = [...nodes.values()]
         .filter((node) => keyOf(parentOf(node.path)) === keyOf(path))
@@ -90,5 +95,9 @@ export function createFakeWindowsPort(): FakeWindowsPort {
     addFile: (path, attributes) => add(path, "file", attributes),
     addShortcut: (path, target, attributes) => add(path, "file", attributes, target),
     remove,
+    denyAccess(path) {
+      const node = nodes.get(keyOf(path));
+      if (node) node.denied = true;
+    },
   };
 }

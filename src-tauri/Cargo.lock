@@ -555,8 +555,18 @@ dependencies = [
 name = "deskunfold"
 version = "0.1.0"
 dependencies = [
+ "deskunfold-port",
  "tauri",
  "tauri-build",
+]
+
+[[package]]
+name = "deskunfold-port"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "windows",
 ]
 
 [[package]]

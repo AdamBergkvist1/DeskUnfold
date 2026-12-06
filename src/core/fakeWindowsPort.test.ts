@@ -15,6 +15,7 @@ describeWindowsPortContract("fake", async () => {
       makeFile: async (path, attributes) => fake.addFile(at(path), attributes),
       makeShortcut: async (path, target) => fake.addShortcut(at(path), target),
       remove: async (path) => fake.remove(at(path)),
+      denyAccess: async (path) => fake.denyAccess(at(path)),
     },
   };
 });
