@@ -15,3 +15,8 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
+deskunfold-port = { path = "port" }
+
+# One workspace, so the port crate shares Cargo.lock and the target folder.
+[workspace]
+members = ["port"]

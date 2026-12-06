@@ -42,7 +42,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Core tests
+      # Also runs the shared port contract against the real Rust port,
+      # which the test builds with cargo (realWindowsPort.contract.test.ts).
+      - name: Core tests and real port contract
         run: npm test
 
       - name: Build Windows app
