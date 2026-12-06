@@ -150,6 +150,16 @@ describe("reading a group", () => {
     });
   });
 
+  it("reports a group folder it is not allowed to read", async () => {
+    fake.addFile(inGames("notes.txt"));
+    fake.denyAccess(games);
+
+    expect(await readGroup(fake.port, games)).toEqual({
+      status: "unreadable",
+      groupFolder: games,
+    });
+  });
+
   it("shows items added to and removed from the group folder on the next read", async () => {
     fake.addFile(inGames("old.txt"));
     await readGroup(fake.port, games);

@@ -21,6 +21,8 @@ export interface PortFixture {
   /** Creates a `.lnk` shortcut pointing at an absolute path, which may not exist. */
   makeShortcut(relativePath: string, target: string): Promise<void>;
   remove(relativePath: string): Promise<void>;
+  /** Makes an existing folder impossible to list, as an access-denied folder is. */
+  denyAccess(relativePath: string): Promise<void>;
 }
 
 export interface PortUnderTest {
@@ -133,6 +135,33 @@ export function describeWindowsPortContract(
           ok: false,
           reason: "not-a-folder",
         });
+      });
+
+      it("reports a folder it is not allowed to read, without throwing", async () => {
+        const { port, fixture } = await setUp();
+        await fixture.makeFolder("Locked");
+        await fixture.makeFile("Locked\\notes.txt");
+        await fixture.denyAccess("Locked");
+
+        expect(await port.listFolder(at(fixture.root, "Locked"))).toEqual({
+          ok: false,
+          reason: "unreadable",
+        });
+      });
+
+      it("keeps names with non-English letters intact", async () => {
+        const { port, fixture } = await setUp();
+        await fixture.makeFolder("Övrigt");
+        await fixture.makeFile("Övrigt\\Spel på svenska – åäö.txt");
+
+        const entries = await listEntries(port, at(fixture.root, "Övrigt"));
+
+        expect(entries.map(({ name, path }) => ({ name, path }))).toEqual([
+          {
+            name: "Spel på svenska – åäö.txt",
+            path: at(fixture.root, "Övrigt\\Spel på svenska – åäö.txt"),
+          },
+        ]);
       });
 
       it("matches folder paths case-insensitively, as Windows does", async () => {
