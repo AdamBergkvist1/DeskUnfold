@@ -24,6 +24,14 @@ _Avoid_: Window, flyout, panel
 The desktop shortcut that opens a group's popup.
 _Avoid_: Group icon, launcher
 
+**Group symbol**:
+The small pictogram that identifies a group, e.g. a game controller for "Spel". Guessed from the group's name, or picked from a curated set.
+_Avoid_: Group icon (ambiguous with item icons)
+
+**Item icon**:
+The item's own icon as Windows shows it, e.g. Steam's logo.
+_Avoid_: Symbol
+
 **Style pack**:
 A named, selectable look covering icon style, glass treatment and the color palette groups are tinted from, e.g. "colored glass".
 _Avoid_: Theme, skin

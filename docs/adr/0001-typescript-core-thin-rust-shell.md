@@ -1,0 +1,3 @@
+# TypeScript core, thin Rust shell
+
+All domain logic (groups, items, sorting, settings, style packs, symbol guessing) lives in TypeScript and is tested with Vitest without needing Windows. The Tauri Rust side only does what requires the OS: reading folders, resolving shortcuts and icons, hiding folders, creating shortcuts, window and glass effects, single-instance signalling. We chose this so the logic is typed, test-first and buildable on a Mac, and because the maintainer works in TypeScript, not Rust. Tauri itself (rather than all-TypeScript Electron) stays because its `window-vibrancy` gives acrylic glass on Windows 10, which Electron only offers on Windows 11.
