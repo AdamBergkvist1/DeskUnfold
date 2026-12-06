@@ -64,6 +64,16 @@ describe("placing the popup on one monitor", () => {
     });
   });
 
+  it("pins only the side that does not fit when the popup is too wide but not too tall", () => {
+    const narrow: Monitor = {
+      bounds: { x: 0, y: 0, width: 300, height: 1080 },
+      workArea: { x: 0, y: 0, width: 300, height: 1040 },
+      scaleFactor: 1,
+    };
+
+    expect(placePopup({ x: 150, y: 540 }, [narrow], popup)).toMatchObject({ x: 0, y: 390 });
+  });
+
   it("lands on whole pixels when the popup has an odd size", () => {
     expect(placePopup({ x: 960, y: 540 }, [main], { width: 401, height: 301 })).toEqual({
       x: 760,
@@ -115,7 +125,13 @@ describe("placing the popup with several monitors", () => {
     workArea: { x: -1280, y: -200, width: 1280, height: 1024 },
     scaleFactor: 1,
   };
-  const monitors = [main, right, left];
+  /** A 1920×1080 monitor at 100 % above `main`, taskbar along its top. */
+  const above: Monitor = {
+    bounds: { x: 0, y: -1080, width: 1920, height: 1080 },
+    workArea: { x: 0, y: -1040, width: 1920, height: 1040 },
+    scaleFactor: 1,
+  };
+  const monitors = [main, right, left, above];
 
   it("places the popup on the monitor the pointer is on, using that monitor's scale", () => {
     expect(placePopup({ x: 3200, y: 700 }, monitors, popup)).toEqual({
@@ -130,6 +146,11 @@ describe("placing the popup with several monitors", () => {
     expect(placePopup({ x: -640, y: 300 }, monitors, popup)).toMatchObject({ x: -840, y: 150 });
   });
 
+  it("works on a monitor above with its taskbar along the top", () => {
+    expect(placePopup({ x: 960, y: -1070 }, monitors, popup)).toMatchObject({ x: 760, y: -1040 });
+    expect(placePopup({ x: 960, y: -5 }, monitors, popup)).toMatchObject({ x: 760, y: -300 });
+  });
+
   it("never lets the popup spill onto a neighboring monitor", () => {
     // Pointer just right of the border between `main` and `right`.
     expect(placePopup({ x: 1925, y: 700 }, monitors, popup)).toMatchObject({ x: 1920 });
@@ -141,7 +162,7 @@ describe("placing the popup with several monitors", () => {
     expect(placePopup({ x: 1920, y: 700 }, monitors, popup)).toMatchObject({ width: 600, x: 1920 });
   });
 
-  it("uses the pointer's monitor when the pointer is over that monitor's taskbar", () => {
+  it("picks the monitor by its whole area, so a pointer over the taskbar still counts", () => {
     expect(placePopup({ x: 3200, y: 1420 }, monitors, popup)).toMatchObject({ x: 2900, y: 930 });
   });
 
@@ -150,13 +171,15 @@ describe("placing the popup with several monitors", () => {
     expect(placePopup({ x: -100, y: 900 }, monitors, popup)).toMatchObject({ x: -400, y: 524 });
   });
 
-  it("does not depend on the order the monitors are listed in", () => {
+  it("does not depend on the order the monitors are listed in when the pointer is on one", () => {
     const pointer = { x: 3200, y: 700 };
 
-    expect(placePopup(pointer, [left, right, main], popup)).toEqual(placePopup(pointer, monitors, popup));
+    expect(placePopup(pointer, [above, left, right, main], popup)).toEqual(placePopup(pointer, monitors, popup));
   });
 });
 
-it("refuses to place a popup when there is no monitor", () => {
-  expect(() => placePopup({ x: 0, y: 0 }, [], popup)).toThrow(RangeError);
+describe("without a monitor", () => {
+  it("refuses to place the popup", () => {
+    expect(() => placePopup({ x: 0, y: 0 }, [], popup)).toThrow();
+  });
 });

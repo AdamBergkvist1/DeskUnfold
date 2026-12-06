@@ -32,6 +32,10 @@ export interface Monitor {
  * Returns where the popup goes, in physical pixels: its top-left corner and its
  * size on the chosen monitor. A popup larger than the work area is pinned to the
  * work area's top-left corner, so its start stays visible.
+ *
+ * The caller must give the popup window exactly this physical position and size,
+ * not the logical size: on a monitor with another scale factor the logical size
+ * would come out different.
  */
 export function placePopup(pointer: Point, monitors: readonly Monitor[], popupSize: Size): Rect {
   const monitor = monitorAt(pointer, monitors);
@@ -46,9 +50,12 @@ export function placePopup(pointer: Point, monitors: readonly Monitor[], popupSi
   };
 }
 
-/** The monitor under the pointer, or the nearest one if the pointer is in a gap between monitors. */
+/**
+ * The monitor under the pointer, or the nearest one if the pointer is in a gap
+ * between monitors. On an exact tie in a gap, the monitor listed first wins.
+ */
 function monitorAt(pointer: Point, monitors: readonly Monitor[]): Monitor {
-  if (monitors.length === 0) throw new RangeError("Cannot place the popup: no monitor");
+  if (monitors.length === 0) throw new Error("Cannot place the popup: no monitor");
   return monitors.reduce((nearest, monitor) =>
     distance(pointer, monitor.bounds) < distance(pointer, nearest.bounds) ? monitor : nearest,
   );
