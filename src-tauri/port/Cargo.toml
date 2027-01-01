@@ -1,0 +1,23 @@
+[package]
+name = "deskunfold-port"
+version = "0.1.0"
+description = "The real Windows port: everything DeskUnfold asks of the OS"
+license = "MIT"
+edition = "2021"
+
+# A plain library with no Tauri in it, so it can be driven outside the app:
+# the app exposes it as Tauri commands, and the contract tests reach it
+# through the `port-bridge` program.
+[lib]
+name = "deskunfold_port"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_UI_Shell",
+] }

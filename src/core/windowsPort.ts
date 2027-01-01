@@ -20,7 +20,14 @@ export type FileAttributes = Pick<FolderEntry, "hidden" | "system">;
 
 export type ListFolderResult =
   | { ok: true; entries: FolderEntry[] }
-  | { ok: false; reason: "not-found" | "not-a-folder" };
+  | { ok: false; reason: ListFolderFailure };
+
+/**
+ * Why a folder could not be listed. The real port never throws: OS errors
+ * become one of these reasons. "unreadable" covers everything else Windows
+ * refuses, such as access denied or a disk error.
+ */
+export type ListFolderFailure = "not-found" | "not-a-folder" | "unreadable";
 
 export interface ResolvedShortcut {
   /** Where the shortcut points. */

@@ -17,7 +17,9 @@ export type GroupContents =
   /** The group folder exists but has nothing to show. */
   | { status: "empty" }
   /** The group folder was deleted, moved, or replaced by a file. */
-  | { status: "missing"; groupFolder: string };
+  | { status: "missing"; groupFolder: string }
+  /** The group folder is there, but Windows refused to read it (e.g. access denied). */
+  | { status: "unreadable"; groupFolder: string };
 
 /**
  * Reads a group folder into the items its popup shows: exactly what is in the
@@ -25,7 +27,10 @@ export type GroupContents =
  */
 export async function readGroup(port: WindowsPort, groupFolder: string): Promise<GroupContents> {
   const listing = await port.listFolder(groupFolder);
-  if (!listing.ok) return { status: "missing", groupFolder };
+  if (!listing.ok) {
+    if (listing.reason === "unreadable") return { status: "unreadable", groupFolder };
+    return { status: "missing", groupFolder };
+  }
 
   const shown = listing.entries.filter((entry) => !entry.hidden && !entry.system);
   if (shown.length === 0) return { status: "empty" };
